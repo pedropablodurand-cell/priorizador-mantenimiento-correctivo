@@ -1,0 +1,16 @@
+id_ticket,cliente,sistema,criticidad,horas_restantes_sla,zona
+MC-2026-001,Supermercados del Sol - Sede Norte,CCTV,Media,12.0,Lima Norte
+MC-2026-002,Banco Andino - Sede Centro,Control de Acceso,Alta,-3.5,Lima Centro
+MC-2026-003,Edificio Empresarial Sur,Detección de Incendio,Alta,1.5,Lima Sur
+MC-2026-004,,CCTV,Alta,2.0,Lima Centro
+MC-2026-005,Terminal Logístico Callao,CCTV,Media,-1.5,Callao
+MC-2026-006,Torre Corporativa Sur,Control de Acceso,Baja,18.0,Lima Sur
+MC-2026-007,Clínica San Gabriel,Detección de Incendio,Alta,-5.0,Lima Centro
+MC-2026-008,Laboratorios Andinos S.A.,Detección de Incendio,Urgente,-2.0,Callao
+MC-2026-009,Planta Industrial Callao Sur,Control de Acceso,Media,3.5,Callao
+MC-2026-010,Retail Pacífico - Tienda 14,Intrusión,Baja,-0.5,Lima Norte
+MC-2026-011,Data Center Pacífico,Detección de Incendio,Alta,6.5,Lima Centro
+MC-2026-012,Hotel Miramar Corporativo,Control de Acceso,Media,pendiente,Lima Sur
+MC-2026-013,Centro Comercial Plaza Norte,CCTV,Alta,0.5,Lima Norte
+MC-2026-014,Almacenes Portuarios del Callao,Intrusión,Media,8.5,Callao
+MC-2026-015,Universidad Metropolitana - Campus Sur,Intrusión,Baja,4.0,Lima Sur

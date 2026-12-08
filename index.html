@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Priorizador de Mantenimiento Correctivo (SLA &amp; Criticidad)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <div class="brand">
+        <div class="brand__mark" aria-hidden="true">MC</div>
+        <div>
+          <p class="brand__eyebrow">Centro de Control · Seguridad Electrónica</p>
+          <h1 class="brand__title">Priorizador de Mantenimiento Correctivo (SLA &amp; Criticidad)</h1>
+        </div>
+      </div>
+      <div class="topbar__meta">
+        <span class="version-pill">Versión 2.0</span>
+        <span class="batch-pill" id="batchStatusBadge" aria-live="polite">Lote cargado: 0 solicitudes</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <!-- Alerta visible para mensajes de error, advertencia o confirmación -->
+    <section id="alertRegion" class="alert-banner hidden" role="alert" aria-live="assertive">
+      <div class="alert-banner__icon" id="alertIcon" aria-hidden="true">!</div>
+      <div class="alert-banner__body">
+        <strong id="alertTitle">Aviso</strong>
+        <p id="alertMessage"></p>
+      </div>
+      <button type="button" class="alert-banner__close" id="btnCloseAlert" aria-label="Cerrar aviso">&times;</button>
+    </section>
+
+    <!-- Panel de carga y acción principal -->
+    <section class="panel control-panel" aria-labelledby="headingEntrada">
+      <div class="panel__header">
+        <div>
+          <h2 id="headingEntrada" class="panel__title">1. Carga de Solicitudes del Día</h2>
+          <p class="panel__subtitle">
+            Cargue el lote de ejemplo, importe un archivo CSV UTF-8 o agregue registros manualmente antes de ejecutar la priorización.
+          </p>
+        </div>
+        <div class="action-bar">
+          <button type="button" class="btn btn--secondary" id="btnLoadSample">
+            Cargar datos de ejemplo
+          </button>
+
+          <label class="btn btn--secondary btn--file" for="csvFileInput">
+            <span>Subir archivo CSV</span>
+            <input type="file" id="csvFileInput" accept=".csv,text/csv" />
+          </label>
+
+          <button type="button" class="btn btn--ghost" id="btnClearAll">
+            Limpiar todo
+          </button>
+
+          <button type="button" class="btn btn--primary" id="btnPrioritize">
+            Priorizar Cola del Día
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra informativa del lote actual -->
+      <div class="batch-strip" id="batchInfoStrip">
+        <div class="batch-strip__text">
+          <span class="status-dot" id="batchStatusDot" aria-hidden="true"></span>
+          <span id="batchInfoText">Sin solicitudes cargadas. Use "Cargar datos de ejemplo", suba un archivo CSV o agregue una solicitud manual.</span>
+        </div>
+        <span class="batch-strip__schema">
+          Columnas CSV: <code>id_ticket,cliente,sistema,criticidad,horas_restantes_sla,zona</code>
+        </span>
+      </div>
+
+      <!-- Formulario compacto para agregar solicitud manual -->
+      <form id="manualForm" class="manual-form" novalidate aria-labelledby="headingManual">
+        <div class="manual-form__header">
+          <h3 id="headingManual" class="manual-form__title">Agregar solicitud manual</h3>
+          <span class="manual-form__hint">Los registros agregados se incorporan al lote actual para su posterior priorización.</span>
+        </div>
+
+        <div class="manual-form__grid">
+          <div class="field">
+            <label for="inputTicket">ID Ticket</label>
+            <input type="text" id="inputTicket" name="id_ticket" placeholder="Ej. MC-2026-016" autocomplete="off" />
+          </div>
+
+          <div class="field field--wide">
+            <label for="inputCliente">Cliente</label>
+            <input type="text" id="inputCliente" name="cliente" placeholder="Ej. Banco Andino - Agencia Norte" autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label for="inputSistema">Sistema</label>
+            <select id="inputSistema" name="sistema">
+              <option value="">Seleccionar...</option>
+              <option value="CCTV">CCTV</option>
+              <option value="Intrusión">Intrusión</option>
+              <option value="Control de Acceso">Control de Acceso</option>
+              <option value="Detección de Incendio">Detección de Incendio</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="inputCriticidad">Criticidad</label>
+            <select id="inputCriticidad" name="criticidad">
+              <option value="">Seleccionar...</option>
+              <option value="Alta">Alta</option>
+              <option value="Media">Media</option>
+              <option value="Baja">Baja</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="inputHoras">Horas restantes SLA</label>
+            <input type="text" id="inputHoras" name="horas_restantes_sla" inputmode="decimal" placeholder="Ej. -2.5 o 3.0" autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label for="inputZona">Zona</label>
+            <select id="inputZona" name="zona">
+              <option value="">Seleccionar...</option>
+              <option value="Lima Norte">Lima Norte</option>
+              <option value="Lima Centro">Lima Centro</option>
+              <option value="Lima Sur">Lima Sur</option>
+              <option value="Callao">Callao</option>
+            </select>
+          </div>
+
+          <div class="field field--submit">
+            <button type="submit" class="btn btn--outline" id="btnAddManual">
+              + Agregar al lote
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Panel superior de 5 tarjetas KPI -->
+    <section class="kpi-grid" aria-label="Indicadores de la cola de mantenimiento">
+      <article class="kpi-card kpi-card--total">
+        <span class="kpi-card__label">Total recibidas</span>
+        <strong class="kpi-card__value" id="kpiTotal">0</strong>
+        <span class="kpi-card__meta">Registros en el lote procesado</span>
+      </article>
+
+      <article class="kpi-card kpi-card--vencido">
+        <span class="kpi-card__label">Vencidas</span>
+        <strong class="kpi-card__value" id="kpiVencidas">0</strong>
+        <span class="kpi-card__meta">SLA &lt; 0 horas</span>
+      </article>
+
+      <article class="kpi-card kpi-card--riesgo">
+        <span class="kpi-card__label">En Riesgo &le; 4h</span>
+        <strong class="kpi-card__value" id="kpiRiesgo">0</strong>
+        <span class="kpi-card__meta">SLA entre 0 y 4 horas</span>
+      </article>
+
+      <article class="kpi-card kpi-card--plazo">
+        <span class="kpi-card__label">En Plazo</span>
+        <strong class="kpi-card__value" id="kpiPlazo">0</strong>
+        <span class="kpi-card__meta">SLA &gt; 4 horas</span>
+      </article>
+
+      <article class="kpi-card kpi-card--invalida">
+        <span class="kpi-card__label">Inválidas / Observadas</span>
+        <strong class="kpi-card__value" id="kpiInvalidas">0</strong>
+        <span class="kpi-card__meta">Aisladas para corrección</span>
+      </article>
+    </section>
+
+    <!-- Tabla 1: Cola Priorizada de Atención -->
+    <section class="panel table-panel" aria-labelledby="headingPriorizada">
+      <div class="panel__header panel__header--compact">
+        <div>
+          <h2 id="headingPriorizada" class="panel__title">Cola Priorizada de Atención</h2>
+          <p class="panel__subtitle">
+            Orden estricto: 1° Estado SLA (Vencido → En Riesgo → En Plazo) · 2° Criticidad (Alta → Media → Baja) · 3° Menor horas restantes SLA.
+          </p>
+        </div>
+        <span class="count-badge count-badge--primary" id="validCountBadge">0 válidas</span>
+      </div>
+
+      <!-- Filtros rápidos de despacho y exportación CSV -->
+      <div class="dispatch-toolbar" aria-label="Filtros rápidos de despacho y exportación">
+        <div class="dispatch-toolbar__filters">
+          <div class="dispatch-filter">
+            <label for="filterZone">Zona</label>
+            <select id="filterZone" aria-label="Filtrar por zona">
+              <option value="">Todas las zonas</option>
+              <option value="Lima Norte">Lima Norte</option>
+              <option value="Lima Centro">Lima Centro</option>
+              <option value="Lima Sur">Lima Sur</option>
+              <option value="Callao">Callao</option>
+            </select>
+          </div>
+
+          <div class="dispatch-filter">
+            <label for="filterSLA">Estado SLA</label>
+            <select id="filterSLA" aria-label="Filtrar por estado SLA">
+              <option value="">Todos los estados SLA</option>
+              <option value="Vencido">Vencido</option>
+              <option value="En Riesgo">En Riesgo</option>
+              <option value="En Plazo">En Plazo</option>
+            </select>
+          </div>
+
+          <span class="visible-counter" id="visibleCountText" aria-live="polite">
+            Mostrando 0 de 0 solicitudes
+          </span>
+        </div>
+
+        <div class="dispatch-toolbar__actions">
+          <button type="button" class="btn btn--export" id="btnExportCSV">
+            Exportar cola priorizada (CSV)
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="data-table" id="prioritizedTable">
+          <thead>
+            <tr>
+              <th scope="col" class="col-center"># Prioridad</th>
+              <th scope="col">ID Ticket</th>
+              <th scope="col">Cliente</th>
+              <th scope="col">Sistema</th>
+              <th scope="col">Criticidad</th>
+              <th scope="col" class="col-right">Horas SLA</th>
+              <th scope="col">Estado SLA</th>
+              <th scope="col">Zona</th>
+            </tr>
+          </thead>
+          <tbody id="prioritizedTbody">
+            <tr class="empty-row">
+              <td colspan="8">
+                Aún no se ha ejecutado la priorización. Cargue solicitudes y pulse <strong>"Priorizar Cola del Día"</strong>.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tabla 2: Solicitudes Inválidas / Observadas -->
+    <section class="panel table-panel table-panel--invalid" aria-labelledby="headingInvalidas">
+      <div class="panel__header panel__header--compact">
+        <div>
+          <h2 id="headingInvalidas" class="panel__title">Solicitudes Inválidas / Observadas</h2>
+          <p class="panel__subtitle">
+            Registros aislados automáticamente por datos faltantes, fuera de catálogo o tickets duplicados. No interrumpen la cola operativa.
+          </p>
+        </div>
+        <span class="count-badge count-badge--warning" id="invalidCountBadge">0 observadas</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="data-table data-table--invalid" id="invalidTable">
+          <thead>
+            <tr>
+              <th scope="col" class="col-center">Fila</th>
+              <th scope="col">ID Ticket</th>
+              <th scope="col">Cliente</th>
+              <th scope="col">Sistema</th>
+              <th scope="col">Criticidad</th>
+              <th scope="col" class="col-right">Horas SLA</th>
+              <th scope="col">Zona</th>
+              <th scope="col">Motivo de observación</th>
+            </tr>
+          </thead>
+          <tbody id="invalidTbody">
+            <tr class="empty-row">
+              <td colspan="8">
+                Sin solicitudes observadas. Cuando existan errores de validación, se detallarán aquí con su fila original.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <span>Priorizador de Mantenimiento Correctivo · Operación de Seguridad Electrónica</span>
+      <span>Procesamiento 100% local en navegador · Sin dependencias externas</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
